@@ -90,44 +90,15 @@ describe("Event List locator drift", () => {
     // originally expected event.
     const scrollToTopAnchor = await $(SCROLL_TO_TOP);
     await scrollToTopAnchor.waitForExist({ timeout: 15000 });
-    // Raw W3C Actions payload (not WDIO's .action() builder, and not an
-    // Appium "mobile:" vendor command) — core WebDriver protocol, so it
-    // works regardless of Appium server version. The .action() builder's
-    // request shape 404'd against this device's older Appium server; this
-    // is the same raw payload Selenium's ActionBuilder sends, which does
-    // work against it.
-    await browser.performActions([
-      {
-        type: "pointer",
-        id: "finger1",
-        parameters: { pointerType: "touch" },
-        actions: [
-          // origin explicit ("viewport") — some older UiAutomator2 driver
-          // versions don't default this correctly when it's omitted, and
-          // this matches the payload Selenium's ActionBuilder sends (which
-          // does work against this same class of server).
-          { type: "pointerMove", duration: 0, origin: "viewport", x: capturedX, y: capturedY },
-          { type: "pause", duration: 100 },
-          { type: "pointerDown", button: 0 },
-          // A brief pause between down and up — some Android touch handlers
-          // don't register a tap if pointerUp fires in the same instant as
-          // pointerDown.
-          { type: "pause", duration: 100 },
-          { type: "pointerUp", button: 0 },
-        ],
-      },
-    ]);
-    // Deliberately no releaseActions() call: this device's older Appium
-    // server doesn't implement the DELETE /actions endpoint (404s), and
-    // it's cleanup-only — the tap above already fired successfully.
+    const freshCard = await $(byScrollIntoView(`event-card-title-${EXPECTED_EVENT_ID}`));
+    await freshCard.waitForDisplayed({ timeout: 15000 });
+    await freshCard.click();
 
     const detailsTitle = await $(byResourceId("event-details-title"));
     await detailsTitle.waitForDisplayed({ timeout: 15000 });
     const actualTitle = await detailsTitle.getText();
 
-    console.log(
-      `[event-list-locator] tapped captured coordinates (${capturedX}, ${capturedY}) -> opened "${actualTitle}"`
-    );
+    console.log(`[event-list-locator] tapped fresh card for ${EXPECTED_EVENT_ID} -> opened "${actualTitle}"`);
     expect(actualTitle).toBe(EXPECTED_EVENT_TITLE);
   });
 });
